@@ -1,6 +1,11 @@
 pipeline {
     agent any
 
+    environment {
+        DOCKER_BIN = '/Users/vshashikanth/.docker/bin'
+        PATH = "/Users/vshashikanth/.docker/bin:/opt/homebrew/bin:${env.PATH}"
+    }
+
     stages {
 
         stage('Checkout') {
@@ -12,17 +17,15 @@ pipeline {
         stage('Build') {
             steps {
                 echo 'Building Maven project...'
-                sh '/opt/homebrew/bin/mvn clean package'
+                sh 'mvn clean package'
             }
         }
 
         stage('Docker Build') {
             steps {
                 echo 'Building Docker image...'
-
                 sh '''
-                    /Users/vshashikanth/.docker/bin/docker build \
-                    -t vyashaswini/maven-sonar-demo:latest .
+                    docker build -t vyashaswini/maven-sonar-demo:latest .
                 '''
             }
         }
@@ -42,13 +45,12 @@ pipeline {
                         set +x
 
                         echo "$DOCKERHUB_TOKEN" | \
-                        /Users/vshashikanth/.docker/bin/docker login \
+                        docker login \
                         -u "$DOCKERHUB_USERNAME" --password-stdin
 
-                        /Users/vshashikanth/.docker/bin/docker push \
-                        vyashaswini/maven-sonar-demo:latest
+                        docker push vyashaswini/maven-sonar-demo:latest
 
-                        /Users/vshashikanth/.docker/bin/docker logout
+                        docker logout
                     '''
                 }
             }
