@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -6,7 +5,7 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                echo 'Checking out code from GitHub'
+                echo 'Checking out code from GitHub...'
             }
         }
 
@@ -19,14 +18,19 @@ pipeline {
 
         stage('Docker Build') {
             steps {
+                echo 'Building Docker image...'
+
                 sh '''
-                    docker build -t vyashaswini/maven-sonar-demo:latest .
+                    /Users/vshashikanth/.docker/bin/docker build \
+                    -t vyashaswini/maven-sonar-demo:latest .
                 '''
             }
         }
 
         stage('Docker Hub Push') {
             steps {
+                echo 'Pushing image to Docker Hub...'
+
                 withCredentials([
                     usernamePassword(
                         credentialsId: 'dockerhub-credentials',
@@ -36,12 +40,15 @@ pipeline {
                 ]) {
                     sh '''
                         set +x
-                        echo "$DOCKERHUB_TOKEN" | docker login \
-                            -u "$DOCKERHUB_USERNAME" --password-stdin
 
-                        docker push vyashaswini/maven-sonar-demo:latest
+                        echo "$DOCKERHUB_TOKEN" | \
+                        /Users/vshashikanth/.docker/bin/docker login \
+                        -u "$DOCKERHUB_USERNAME" --password-stdin
 
-                        docker logout
+                        /Users/vshashikanth/.docker/bin/docker push \
+                        vyashaswini/maven-sonar-demo:latest
+
+                        /Users/vshashikanth/.docker/bin/docker logout
                     '''
                 }
             }
@@ -58,3 +65,4 @@ pipeline {
         }
     }
 }
+
