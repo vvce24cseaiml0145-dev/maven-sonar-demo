@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -30,11 +29,39 @@ pipeline {
                 }
             }
         }
+
+        stage('Docker Build and Push') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKERHUB_USERNAME',
+                        passwordVariable: 'DOCKERHUB_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+
+                        echo "$DOCKERHUB_TOKEN" | docker login \
+                        --username "$DOCKERHUB_USERNAME" \
+                        --password-stdin
+
+                        docker build \
+                        -t "$DOCKERHUB_USERNAME/maven-sonar-demo:latest" .
+
+                        docker push \
+                        "$DOCKERHUB_USERNAME/maven-sonar-demo:latest"
+
+                        docker logout
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo 'Maven SonarQube Pipeline completed successfully!'
+            echo 'Pipeline completed successfully!'
         }
 
         failure {
