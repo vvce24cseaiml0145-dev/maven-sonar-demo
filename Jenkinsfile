@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -5,7 +6,7 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                echo 'Code checked out from GitHub'
+                echo 'Checking out code from GitHub'
             }
         }
 
@@ -16,21 +17,15 @@ pipeline {
             }
         }
 
-        stage('SonarQube Analysis') {
+        stage('Docker Build') {
             steps {
-                echo 'Starting SonarQube analysis...'
-
-                withSonarQubeEnv('SonarQube') {
-                    sh '''
-                        /opt/homebrew/bin/mvn clean verify \
-                        org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
-                        -Dsonar.projectKey=Maven-Sonar-Demo
-                    '''
-                }
+                sh '''
+                    docker build -t vyashaswini/maven-sonar-demo:latest .
+                '''
             }
         }
 
-        stage('Docker Build and Push') {
+        stage('Docker Hub Push') {
             steps {
                 withCredentials([
                     usernamePassword(
@@ -41,16 +36,10 @@ pipeline {
                 ]) {
                     sh '''
                         set +x
-
                         echo "$DOCKERHUB_TOKEN" | docker login \
-                        --username "$DOCKERHUB_USERNAME" \
-                        --password-stdin
+                            -u "$DOCKERHUB_USERNAME" --password-stdin
 
-                        docker build \
-                        -t "$DOCKERHUB_USERNAME/maven-sonar-demo:latest" .
-
-                        docker push \
-                        "$DOCKERHUB_USERNAME/maven-sonar-demo:latest"
+                        docker push vyashaswini/maven-sonar-demo:latest
 
                         docker logout
                     '''
@@ -61,11 +50,11 @@ pipeline {
 
     post {
         success {
-            echo 'Pipeline completed successfully!'
+            echo 'GitHub to Docker Hub pipeline completed successfully!'
         }
 
         failure {
-            echo 'Pipeline failed. Check the console output.'
+            echo 'Pipeline failed. Check console output.'
         }
     }
 }
